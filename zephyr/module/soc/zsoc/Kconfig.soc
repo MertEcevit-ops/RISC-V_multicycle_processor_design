@@ -1,0 +1,7 @@
+config SOC_ZSOC
+	bool
+	help
+	  RV32I multicycle core with timer, GPIO, UART, PWM and SPI
+
+config SOC
+	default "zsoc" if SOC_ZSOC

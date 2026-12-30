@@ -1,0 +1,6 @@
+board:
+  name: zybo_rv32
+  full_name: RV32I SoC on the Zybo Z7-20
+  vendor: digilent
+  socs:
+    - name: zsoc

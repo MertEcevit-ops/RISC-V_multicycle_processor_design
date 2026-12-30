@@ -1,0 +1,9 @@
+identifier: zybo_rv32
+name: RV32I SoC on the Zybo Z7-20
+type: mcu
+arch: riscv
+toolchain:
+  - zephyr
+ram: 64
+supported:
+  - uart

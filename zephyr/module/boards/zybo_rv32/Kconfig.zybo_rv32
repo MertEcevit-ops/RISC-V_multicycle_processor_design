@@ -1,0 +1,2 @@
+config BOARD_ZYBO_RV32
+	select SOC_ZSOC

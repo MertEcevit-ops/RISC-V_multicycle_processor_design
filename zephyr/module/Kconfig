@@ -1,0 +1,6 @@
+config UART_ZSOC
+	bool "UART of the RV32I SoC"
+	default y
+	depends on SERIAL && DT_HAS_ZSOC_UART_ENABLED
+	select SERIAL_HAS_DRIVER
+	select SERIAL_SUPPORT_INTERRUPT

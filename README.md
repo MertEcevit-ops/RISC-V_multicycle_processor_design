@@ -7,6 +7,7 @@ A small RV32I processor in SystemVerilog with timer, GPIO, UART, PWM and SPI, fo
 - **SoC** (`rtl/soc`): 64 KB block RAM and the peripherals below on a bus that always answers after one clock.
 - **JTAG bridge**: loads programs and shows the console over the USB cable of the board, no serial adapter needed.
 - **Firmware** (`sw`): a self test and a demo in C.
+- **Zephyr** (`zephyr`): SoC, board and UART driver as an out-of-tree module, and a hello world. Runs on the board.
 
 | address | unit | registers |
 |---|---|---|
@@ -48,5 +49,22 @@ LED 0 blinks about once per second, switches 1 to 3 light LEDs 1 to 3, both RGB 
 board is wired to the ARM side of the chip, so the UART pins (115200 baud) need a 3.3 V USB serial adapter on Pmod JE: JE2 to its RXD,
 JE3 to its TXD, and ground. SPI is on Pmod JC in the usual order CS, MOSI, MISO, SCK.
 
-`tools/zsoc.py FILE.bin` loads a program for address 0x8000_0000 over the USB cable and shows its output; `make console` only shows it.
-Both need OpenOCD in the `PATH`.
+## Zephyr
+
+In a Zephyr environment (tested with 4.4), OpenOCD in the `PATH`:
+
+```
+make zephyr         # builds zephyr/app
+make zephyr-sim     # boots it in the simulation
+make program        # the FPGA, once after power on
+make run            # loads the program over USB in less than a second and shows its output
+```
+
+```
+*** Booting Zephyr OS build v4.4.0 ***
+Hello World from Zephyr! (zybo_rv32, own RV32I core)
+running for 1 s, uptime 1008 ms
+```
+
+`tools/zsoc.py FILE.bin` loads any other program for address 0x8000_0000. Zbb is switched off for Zephyr: with it the SDK links a library
+that uses the divide instruction, which this core does not have.

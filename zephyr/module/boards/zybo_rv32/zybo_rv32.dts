@@ -1,0 +1,17 @@
+/dts-v1/;
+#include <riscv/zsoc.dtsi>
+
+/ {
+	model = "RV32I SoC on the Zybo Z7-20";
+	compatible = "digilent,zybo-rv32";
+
+	chosen {
+		zephyr,sram = &ram0;
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+};
+
+&uart0 {
+	status = "okay";
+};

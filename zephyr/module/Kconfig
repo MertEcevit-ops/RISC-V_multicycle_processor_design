@@ -4,3 +4,8 @@ config UART_ZSOC
 	depends on SERIAL && DT_HAS_ZSOC_UART_ENABLED
 	select SERIAL_HAS_DRIVER
 	select SERIAL_SUPPORT_INTERRUPT
+
+config GPIO_ZSOC
+	bool "GPIO of the RV32I SoC"
+	default y
+	depends on GPIO && DT_HAS_ZSOC_GPIO_ENABLED

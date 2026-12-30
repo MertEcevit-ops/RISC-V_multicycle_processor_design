@@ -4,10 +4,10 @@ A small RV32I processor in SystemVerilog with timer, GPIO, UART, PWM and SPI, fo
 
 - **Core** (`rtl/core`): RV32I, Zicsr, Zifencei, Zbb, machine mode with exceptions and three interrupts. Three clocks per
   instruction, four per load: `FETCH`, `DECODE`, `EXECUTE`, `MEMORY`. Misaligned loads and stores trap.
-- **SoC** (`rtl/soc`): 64 KB block RAM and the peripherals below on a bus that always answers after one clock.
+- **SoC** (`rtl/soc`): 128 KB block RAM and the peripherals below on a bus that always answers after one clock.
 - **JTAG bridge**: loads programs and shows the console over the USB cable of the board, no serial adapter needed.
 - **Firmware** (`sw`): a self test and a demo in C.
-- **Zephyr** (`zephyr`): SoC, board and UART driver as an out-of-tree module, and a hello world. Runs on the board.
+- **Zephyr** (`zephyr`): SoC, board, UART and GPIO driver as an out-of-tree module, a hello world and a shell. Both run on the board.
 
 | address | unit | registers |
 |---|---|---|
@@ -42,7 +42,7 @@ make bitstream      # Vivado, about 2 minutes
 make program        # openFPGALoader, over the USB cable
 ```
 
-Built with Vivado 2025.2: 100 MHz with 0.17 ns to spare, 2768 LUTs, 1342 flip-flops, 16 block RAMs. The configuration is lost at power
+Built with Vivado 2025.2: 100 MHz with 0.45 ns to spare, 2803 LUTs, 1343 flip-flops, 32 block RAMs. The configuration is lost at power
 off; put jumper JP5 on JTAG so that nothing else is booted.
 
 LED 0 blinks about once per second, switches 1 to 3 light LEDs 1 to 3, both RGB LEDs fade, button 3 is the reset. The USB serial port of the
@@ -54,10 +54,11 @@ JE3 to its TXD, and ground. SPI is on Pmod JC in the usual order CS, MOSI, MISO,
 In a Zephyr environment (tested with 4.4), OpenOCD in the `PATH`:
 
 ```
-make zephyr         # builds zephyr/app
+make zephyr         # builds zephyr/app and zephyr/shell
 make zephyr-sim     # boots it in the simulation
 make program        # the FPGA, once after power on
-make run            # loads the program over USB in less than a second and shows its output
+make run            # loads the hello world over USB in less than a second and shows its output
+make shell          # the same with the Zephyr shell: led 1 on, inputs, kernel uptime, ... (Ctrl+] ends it)
 ```
 
 ```

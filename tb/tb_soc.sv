@@ -10,16 +10,16 @@ module tb_soc;
     logic [5:0] pwm;
     logic tck = 0, sel = 0, capture = 0, shift = 0, update = 0, tdi = 0, tdo;
     logic tx, rx = 1, sck, mosi, cs_n, miso;
-    soc #(.RAM_WORDS(16384)) dut (.clk, .reset_n(rst_n), .led, .in, .pwm, .uart_tx(tx), .uart_rx(rx),
+    soc #(.RAM_WORDS(32768)) dut (.clk, .reset_n(rst_n), .led, .in, .pwm, .uart_tx(tx), .uart_rx(rx),
                                   .spi_sck(sck), .spi_mosi(mosi), .spi_cs_n(cs_n), .spi_miso(miso),
                                   .jtag_tck(tck), .jtag_sel(sel), .jtag_capture(capture), .jtag_shift(shift), .jtag_update(update),
                                   .jtag_tdi(tdi), .jtag_tdo(tdo));
 
     string hex, expected, text = "";
-    logic [31:0] program_words [16384];
+    logic [31:0] program_words [32768];
     initial begin
         if (!$value$plusargs("hex=%s", hex)) $fatal(1, "no +hex");
-        for (int i = 0; i < 16384; i++) begin dut.u_ram.mem[i] = 0; program_words[i] = 0; end
+        for (int i = 0; i < 32768; i++) begin dut.u_ram.mem[i] = 0; program_words[i] = 0; end
         $readmemh(hex, program_words);
     end
 

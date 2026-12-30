@@ -30,7 +30,7 @@ module zybo_z7_20 (
         .TCK(tck), .SEL(sel), .CAPTURE(capture), .SHIFT(shift), .UPDATE(update), .TDI(tdi), .TDO(tdo),
         .DRCK(), .RESET(), .RUNTEST(), .TMS());
 
-    soc #(.RAM_WORDS(16384), .RAM_FILE("firmware.hex"), .CLOCK_HZ(100_000_000)) u_soc (
+    soc #(.RAM_WORDS(32768), .RAM_FILE("firmware.hex"), .CLOCK_HZ(100_000_000)) u_soc (
         .clk, .reset_n(reset_pipe[3]), .led, .in({1'b0, btn[2:0], sw}),
         .pwm({led6_b, led6_g, led6_r, led5_b, led5_g, led5_r}),
         .uart_tx(je_tx), .uart_rx(je_rx), .spi_sck(jc_sck), .spi_mosi(jc_mosi), .spi_cs_n(jc_cs), .spi_miso(jc_miso),

@@ -4,12 +4,13 @@ CROSS       ?= riscv64-zephyr-elf-
 RISCV_TESTS ?= ../riscv-tests
 VIVADO      ?= vivado
 B           := build
+export PATH := $(PATH):$(HOME)/oss-cad-suite/bin
 
 CORE := rtl/core/cpu_pkg.sv $(filter-out rtl/core/cpu_pkg.sv,$(wildcard rtl/core/*.sv))
 SOC  := $(CORE) $(wildcard rtl/soc/*.sv)
 SIM  := verilator --binary -O3 -CFLAGS -O2 --assert --timing -Wno-fatal -j 0
 
-.PHONY: test trace isa soc spi lint bitstream program zephyr zephyr-sim run console clean
+.PHONY: test trace isa soc spi lint bitstream program zephyr zephyr-sim run shell console clean
 test: lint trace isa spi soc
 
 lint:
@@ -53,12 +54,15 @@ program:
 # Zephyr: needs an activated Zephyr environment (west, ZEPHYR_BASE)
 zephyr:
 	west build -d $(B)/zephyr -b zybo_rv32 zephyr/app
+	west build -d $(B)/shell -b zybo_rv32 zephyr/shell
 zephyr-sim: $(B)/soc/Vtb_soc
 	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 $(B)/zephyr/zephyr/zephyr.elf $(B)/zephyr.hex
 	$< +hex=$(B)/zephyr.hex +expect="running for 1 s"
 # loads a program into the running FPGA and shows its output, all over the USB cable
 run:
 	tools/zsoc.py $(B)/zephyr/zephyr/zephyr.bin
+shell:
+	tools/zsoc.py $(B)/shell/zephyr/zephyr.bin
 console:
 	tools/zsoc.py
 

@@ -1,4 +1,5 @@
 #include <mem.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
 	#address-cells = <1>;
@@ -28,7 +29,7 @@
 
 	ram0: memory@80000000 {
 		device_type = "memory";
-		reg = <0x80000000 DT_SIZE_K(64)>;
+		reg = <0x80000000 DT_SIZE_K(128)>;
 	};
 
 	soc {
@@ -43,6 +44,15 @@
 			interrupts-extended = <&hlic 7>;
 			reg = <0x200bff8 0x8 0x2004000 0x8>;
 			reg-names = "mtime", "mtimecmp";
+		};
+
+		gpio0: gpio@10000000 {
+			compatible = "zsoc,gpio";
+			reg = <0x10000000 0x10>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <16>;
+			status = "disabled";
 		};
 
 		uart0: uart@10001000 {

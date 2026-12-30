@@ -1,5 +1,5 @@
 ENTRY(_start)
-MEMORY { ram (rwx) : ORIGIN = 0x80000000, LENGTH = 64K }
+MEMORY { ram (rwx) : ORIGIN = 0x80000000, LENGTH = 128K }
 SECTIONS
 {
     .text   : { KEEP(*(.init)) *(.text*) *(.rodata*) *(.srodata*) } > ram

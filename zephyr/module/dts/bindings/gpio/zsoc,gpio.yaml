@@ -1,0 +1,13 @@
+description: |
+  GPIO of the RV32I SoC (rtl/soc/gpio.sv).
+  Pins 0..3 are the outputs (LEDs), 8..11 the switches, 12..14 the buttons.
+compatible: "zsoc,gpio"
+include: [gpio-controller.yaml, base.yaml]
+properties:
+  reg:
+    required: true
+  "#gpio-cells":
+    const: 2
+gpio-cells:
+  - pin
+  - flags

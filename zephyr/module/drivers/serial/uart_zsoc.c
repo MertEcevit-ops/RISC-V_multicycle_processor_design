@@ -123,10 +123,9 @@ static int uart_zsoc_irq_is_pending(const struct device *dev)
 	return (get(dev, IRQ_ENABLE) & get(dev, STATUS) & (TX_ROOM | RX_READY)) != 0;
 }
 
-static int uart_zsoc_irq_update(const struct device *dev)
+static void uart_zsoc_irq_update(const struct device *dev)
 {
 	ARG_UNUSED(dev);
-	return 1;
 }
 
 static void uart_zsoc_irq_callback_set(const struct device *dev, uart_irq_callback_user_data_t cb, void *user_data)

@@ -4,11 +4,11 @@
     zsoc.py [PROGRAM.bin] [--seconds N]
 
 Without a program it only opens the console. Keys go to the program, Ctrl+] ends it.
-Needs OpenOCD in the PATH; protocol: rtl/soc/jtag_bridge.sv
+Needs OpenOCD, in the PATH or in ~/oss-cad-suite; protocol: rtl/soc/jtag_bridge.sv
 """
-import argparse, os, re, select, socket, subprocess, sys, tempfile, termios, time, tty
+import argparse, os, re, select, shutil, socket, subprocess, sys, tempfile, termios, time, tty
 
-RAM, RAM_SIZE = 0x80000000, 64 * 1024
+RAM, RAM_SIZE = 0x80000000, 128 * 1024
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOP, ADDRESS, WRITE, HOLD, CHAR, READ = range(6)
 
@@ -20,7 +20,7 @@ class Link:
             port = s.getsockname()[1]
         self.log = tempfile.TemporaryFile("w+")
         self.proc = subprocess.Popen(
-            ["openocd", "-c", "bindto 127.0.0.1", "-c", f"tcl_port {port}", "-c", "telnet_port disabled",
+            [shutil.which("openocd") or os.path.expanduser("~/oss-cad-suite/bin/openocd"), "-c", "bindto 127.0.0.1", "-c", f"tcl_port {port}", "-c", "telnet_port disabled",
              "-c", "gdb_port disabled", "-f", f"{HERE}/openocd.cfg", "-c", "init", "-c", "irscan zynq_pl.bs 0x02"],
             stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log)
         for _ in range(100):

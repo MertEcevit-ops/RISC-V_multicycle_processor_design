@@ -2,7 +2,7 @@
 //   0x0200_0000 timer   0x1000_0000 gpio   0x1000_1000 uart   0x1000_2000 pwm   0x1000_3000 spi
 //   0x8000_0000 ram     everything else reads 0
 module soc #(
-    parameter int RAM_WORDS    = 16384,
+    parameter int RAM_WORDS    = 32768,
     parameter     RAM_FILE     = "",
     parameter int CLOCK_HZ     = 100_000_000,
     parameter int BAUD         = 115_200

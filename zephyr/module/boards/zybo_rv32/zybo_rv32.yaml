@@ -4,6 +4,7 @@ type: mcu
 arch: riscv
 toolchain:
   - zephyr
-ram: 64
+ram: 128
 supported:
   - uart
+  - gpio

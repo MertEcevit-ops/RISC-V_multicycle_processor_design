@@ -1,13 +1,15 @@
 # make test        all tests: Spike trace, riscv-tests, the SoC with its firmware
+# make bitstream   Zybo Z7-20, needs Vivado          make program   loads it over USB
 CROSS       ?= riscv64-zephyr-elf-
 RISCV_TESTS ?= ../riscv-tests
+VIVADO      ?= vivado
 B           := build
 
 CORE := rtl/core/cpu_pkg.sv $(filter-out rtl/core/cpu_pkg.sv,$(wildcard rtl/core/*.sv))
 SOC  := $(CORE) $(wildcard rtl/soc/*.sv)
 SIM  := verilator --binary -O3 -CFLAGS -O2 --assert --timing -Wno-fatal -j 0
 
-.PHONY: test trace isa soc spi lint clean
+.PHONY: test trace isa soc spi lint bitstream program clean
 test: lint trace isa spi soc
 
 lint:
@@ -42,6 +44,11 @@ $(B)/firmware.hex: sw/crt0.S sw/main.c sw/soc.h sw/link.ld
 	  -T sw/link.ld sw/crt0.S sw/main.c -o $(B)/firmware.elf
 	$(CROSS)size $(B)/firmware.elf
 	$(CROSS)objcopy -O verilog --verilog-data-width=4 --change-addresses=-0x80000000 $(B)/firmware.elf $@
+
+bitstream: $(B)/firmware.hex
+	cd $(B) && $(VIVADO) -mode batch -nojournal -log vivado.log -source ../fpga/build.tcl
+program:
+	openFPGALoader -b zybo_z7_20 $(B)/zybo_z7_20.bit
 
 clean:
 	rm -rf $(B)

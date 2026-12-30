@@ -7,15 +7,22 @@ module soc #(
     parameter int CLOCK_HZ     = 100_000_000,
     parameter int BAUD         = 115_200
 ) (
-    input  logic       clk, rst_n,
+    input  logic       clk, reset_n,
     output logic [3:0] led,
     input  logic [7:0] in,          // buttons, switches
     output logic [5:0] pwm,
     output logic       uart_tx,
     input  logic       uart_rx,
     output logic       spi_sck, spi_mosi, spi_cs_n,
-    input  logic       spi_miso
+    input  logic       spi_miso,
+
+    // user register of the FPGA's JTAG port, see jtag_bridge.sv
+    input  logic       jtag_tck, jtag_sel, jtag_capture, jtag_shift, jtag_update, jtag_tdi,
+    output logic       jtag_tdo
 );
+    logic        rst_n, hold;       // everything except the JTAG bridge waits while a program is loaded
+    always_ff @(posedge clk) rst_n <= reset_n && !hold;
+
     logic        valid, we;
     logic [31:0] addr, wdata, rdata;
     logic [3:0]  wstrb;
@@ -42,13 +49,22 @@ module soc #(
     end
     always_ff @(posedge clk) answer <= unit;
 
+    logic        mem_valid, mem_we, out_valid, in_valid;
+    logic [31:0] mem_addr, mem_wdata;
+    logic [7:0]  out_char, in_char;
     logic [31:0] ram_rd, timer_rd, gpio_rd, uart_rd, pwm_rd, spi_rd;
     ram #(.WORDS(RAM_WORDS), .INIT_FILE(RAM_FILE)) u_ram (
-        .clk, .valid(valid && unit == RAM), .addr(addr[2 +: $clog2(RAM_WORDS)]), .wdata, .wstrb, .rdata(ram_rd));
+        .clk, .valid(hold ? mem_valid : valid && unit == RAM),
+        .addr(hold ? mem_addr[2 +: $clog2(RAM_WORDS)] : addr[2 +: $clog2(RAM_WORDS)]),
+        .wdata(hold ? mem_wdata : wdata), .wstrb(hold ? {4{mem_we}} : wstrb), .rdata(ram_rd));
+    jtag_bridge u_jtag (.tck(jtag_tck), .sel(jtag_sel), .capture(jtag_capture), .shift(jtag_shift), .update(jtag_update),
+                        .tdi(jtag_tdi), .tdo(jtag_tdo), .clk, .rst_n(reset_n), .hold,
+                        .mem_valid, .mem_we, .mem_addr, .mem_wdata, .mem_rdata(ram_rd), .out_valid, .out_char, .in_valid, .in_char);
     timer u_timer (.clk, .rst_n, .sel(valid && unit == TIMER), .addr(addr[15:0]), .wdata, .we, .rdata(timer_rd), .irq_timer, .irq_software);
     gpio  u_gpio  (.clk, .rst_n, .sel(valid && unit == GPIO), .addr(addr[3:0]), .wdata, .we, .rdata(gpio_rd), .irq(irq_gpio), .out(led), .in);
     uart #(.DIVIDER(16'((CLOCK_HZ + BAUD / 2) / BAUD))) u_uart (
-        .clk, .rst_n, .sel(valid && unit == UART), .addr(addr[3:0]), .wdata, .we, .rdata(uart_rd), .irq(irq_uart), .tx(uart_tx), .rx(uart_rx));
+        .clk, .rst_n, .sel(valid && unit == UART), .addr(addr[3:0]), .wdata, .we, .rdata(uart_rd), .irq(irq_uart),
+        .out_valid, .out_char, .in_valid, .in_char, .tx(uart_tx), .rx(uart_rx));
     pwm   u_pwm   (.clk, .rst_n, .sel(valid && unit == PWM), .addr(addr[5:0]), .wdata, .we, .rdata(pwm_rd), .out(pwm));
     spi   u_spi   (.clk, .rst_n, .sel(valid && unit == SPI), .addr(addr[3:0]), .wdata, .we, .rdata(spi_rd),
                    .sck(spi_sck), .mosi(spi_mosi), .cs_n(spi_cs_n), .miso(spi_miso));

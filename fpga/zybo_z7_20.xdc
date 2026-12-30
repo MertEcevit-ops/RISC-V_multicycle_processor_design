@@ -30,3 +30,7 @@ create_clock -name sysclk -period 8.000 [get_ports sysclk]
 # slow signals that go through two flip-flops or to a LED: no timing needed
 set_false_path -from [get_ports {sw[*] btn[*] je_rx jc_miso}]
 set_false_path -to   [get_ports {led[*] led5_* led6_* je_tx jc_cs jc_mosi jc_sck}]
+
+# JTAG: the two clocks have no relation; jtag_bridge.sv only needs the paths between them to be short
+create_clock -name tck -period 80.000 [get_pins u_bscan/TCK]
+set_clock_groups -asynchronous -group tck -group [get_clocks -include_generated_clocks sysclk]

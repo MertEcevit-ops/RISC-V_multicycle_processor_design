@@ -8,16 +8,43 @@ module tb_soc;
     logic [3:0] led;
     logic [7:0] in = 0;
     logic [5:0] pwm;
+    logic tck = 0, sel = 0, capture = 0, shift = 0, update = 0, tdi = 0, tdo;
     logic tx, rx = 1, sck, mosi, cs_n, miso;
-    soc #(.RAM_WORDS(16384)) dut (.clk, .rst_n, .led, .in, .pwm, .uart_tx(tx), .uart_rx(rx),
-                                  .spi_sck(sck), .spi_mosi(mosi), .spi_cs_n(cs_n), .spi_miso(miso));
+    soc #(.RAM_WORDS(16384)) dut (.clk, .reset_n(rst_n), .led, .in, .pwm, .uart_tx(tx), .uart_rx(rx),
+                                  .spi_sck(sck), .spi_mosi(mosi), .spi_cs_n(cs_n), .spi_miso(miso),
+                                  .jtag_tck(tck), .jtag_sel(sel), .jtag_capture(capture), .jtag_shift(shift), .jtag_update(update),
+                                  .jtag_tdi(tdi), .jtag_tdo(tdo));
 
-    string hex, text = "";
+    string hex, expected, text = "";
+    logic [31:0] program_words [16384];
     initial begin
         if (!$value$plusargs("hex=%s", hex)) $fatal(1, "no +hex");
-        for (int i = 0; i < 16384; i++) dut.u_ram.mem[i] = 0;
-        $readmemh(hex, dut.u_ram.mem);
+        for (int i = 0; i < 16384; i++) begin dut.u_ram.mem[i] = 0; program_words[i] = 0; end
+        $readmemh(hex, program_words);
     end
+
+    // ---- JTAG side: loads the program, then is a second console ----
+    logic [35:0] answer;
+    string       console = "";
+    task tck_cycle; #40 tck = 1; #40 tck = 0; endtask       // 12.5 MHz, faster than the real cable
+    task scan(logic [3:0] op, logic [31:0] data);
+        automatic logic [35:0] out = {op, data};
+        sel = 1; capture = 1; tck_cycle(); capture = 0; shift = 1;
+        for (int i = 0; i < 36; i++) begin tdi = out[i]; answer[i] = tdo; tck_cycle(); end
+        shift = 0; tck_cycle(); update = 1; tck_cycle(); update = 0; tck_cycle();
+        if (answer[35:32] == 4'hA && answer[8]) console = {console, string'(answer[7:0])};
+    endtask
+    task load(output int wrong);
+        wrong = 0;
+        scan(3, 1); scan(1, 32'h8000_0000);
+        for (int i = 0; i < 1024; i++) scan(2, program_words[i]);
+        scan(1, 32'h8000_0000); scan(5, 0);
+        for (int i = 0; i < 1024; i++) begin
+            scan(5, 0);
+            if (answer != {4'hB, program_words[i]}) wrong++;
+        end
+        scan(3, 0);
+    endtask
 
     // ---- PC side of the UART ----
     initial forever begin
@@ -55,11 +82,29 @@ module tb_soc;
         check(seen(s), {"UART: ", s});
     endtask
 
-    int high, duty;
+    // exceptions are never normal in these programs: show the first ones
+    int traps = 0;
+    always @(negedge clk) if (rst_n && dut.u_core.trap && !dut.u_core.cause[31]) begin
+        if (traps < 3) $display("exception %0d at %h, value %h", dut.u_core.cause, dut.u_core.pc, dut.u_core.value);
+        traps++;
+    end
+
+    int high, duty, wrong;
     longint t0;
     initial begin
         repeat (5) @(negedge clk);
         rst_n = 1;
+        if ($value$plusargs("expect=%s", expected)) begin      // any other program: wait for one text
+            rst_n = 0; repeat (5) @(negedge clk);
+            dut.u_ram.mem = program_words;
+            rst_n = 1;
+            for (int i = 0; i < 130_000 && traps == 0 && !seen(expected); i++) repeat (1000) @(posedge clk);
+            $display("%s\n%s", text, seen(expected) ? "PASS" : "FAIL");
+            $finish;
+        end
+        load(wrong);
+        check(wrong == 0 && program_words[1024] == 0, "JTAG: program loaded and read back");
+        text = "";                              // whatever ran before
         wait_for("RV32I + Zbb", 1_000_000);
         wait_for("crc ok", 2_000_000);
         wait_for("spi 3c", 500_000);
@@ -68,6 +113,10 @@ module tb_soc;
         send("h"); wait_for("<h>", 200_000);
         for (byte c = "a"; c <= "e"; c++) send(c);
         wait_for("<e>", 300_000);
+
+        scan(4, "j"); wait_for("<j>", 200_000);
+        for (int i = 0; i < 400; i++) scan(0, 0);
+        check(console == text && text.len() > 50, "JTAG console shows the same text");
 
         in[5] = 1; wait_for("button 1", 300_000); in[5] = 0;
         in[3] = 1; repeat (2000) @(posedge clk);

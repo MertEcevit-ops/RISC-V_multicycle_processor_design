@@ -5,6 +5,7 @@ A small RV32I processor in SystemVerilog with timer, GPIO, UART, PWM and SPI, fo
 - **Core** (`rtl/core`): RV32I, Zicsr, Zifencei, Zbb, machine mode with exceptions and three interrupts. Three clocks per
   instruction, four per load: `FETCH`, `DECODE`, `EXECUTE`, `MEMORY`. Misaligned loads and stores trap.
 - **SoC** (`rtl/soc`): 64 KB block RAM and the peripherals below on a bus that always answers after one clock.
+- **JTAG bridge**: loads programs and shows the console over the USB cable of the board, no serial adapter needed.
 - **Firmware** (`sw`): a self test and a demo in C.
 
 | address | unit | registers |
@@ -31,7 +32,7 @@ needs Verilator, a RISC-V GCC (`CROSS=` sets the prefix) and [riscv-tests](https
 | `trace` | 1939 instructions, compared line by line with a log of the Spike simulator |
 | `isa` | 68 programs of riscv-tests: rv32ui, rv32uzbb, rv32mi. `tb/run_isa.sh` lists the ones left out and why |
 | `spi` | 2000 random transfers in all four modes |
-| `soc` | the real firmware: UART in both directions, SPI, button interrupt, switch, PWM, timer |
+| `soc` | the real firmware, loaded over JTAG: UART in both directions, SPI, button interrupt, switch, PWM, timer |
 
 ## Zybo Z7-20
 
@@ -40,10 +41,12 @@ make bitstream      # Vivado, about 2 minutes
 make program        # openFPGALoader, over the USB cable
 ```
 
-Built with Vivado 2025.2: 100 MHz with 0.29 ns to spare, 2385 LUTs (4 %), 1182 flip-flops, 16 block RAMs (11 %).
-Not yet tried on a board. The configuration is lost at power off; put jumper JP5 on JTAG so that nothing else is booted.
-
+Built with Vivado 2025.2: 100 MHz with 0.17 ns to spare, 2768 LUTs, 1342 flip-flops, 16 block RAMs. The configuration is lost at power
+off; put jumper JP5 on JTAG so that nothing else is booted.
 
 LED 0 blinks about once per second, switches 1 to 3 light LEDs 1 to 3, both RGB LEDs fade, button 3 is the reset. The USB serial port of the
-board is wired to the ARM side of the chip, so the UART (115200 baud) needs a 3.3 V USB serial adapter on Pmod JE: JE2 to its RXD,
+board is wired to the ARM side of the chip, so the UART pins (115200 baud) need a 3.3 V USB serial adapter on Pmod JE: JE2 to its RXD,
 JE3 to its TXD, and ground. SPI is on Pmod JC in the usual order CS, MOSI, MISO, SCK.
+
+`tools/zsoc.py FILE.bin` loads a program for address 0x8000_0000 over the USB cable and shows its output; `make console` only shows it.
+Both need OpenOCD in the `PATH`.

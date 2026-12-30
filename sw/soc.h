@@ -18,7 +18,7 @@
 #define UART_DATA     REG(0x10001000)
 #define UART_STATUS   REG(0x10001004)   /* 0 received, 1 room to send, 2 sending, 3 lost */
 #define UART_DIVIDER  REG(0x10001008)
-#define UART_IRQ      REG(0x1000100C)
+#define UART_IRQ      REG(0x1000100C)   /* same bits 0 and 1 */
 
 #define PWM_PERIOD    REG(0x10002000)
 #define PWM_DUTY(n)   REG(0x10002004 + 4 * (n))   /* 0..2 LED5 r g b, 3..5 LED6 r g b */

@@ -25,8 +25,14 @@ module zybo_z7_20 (
         if (reset_request) reset_pipe <= '0;
         else               reset_pipe <= {reset_pipe[2:0], 1'b1};
 
+    logic tck, sel, capture, shift, update, tdi, tdo;
+    BSCANE2 #(.JTAG_CHAIN(1)) u_bscan (
+        .TCK(tck), .SEL(sel), .CAPTURE(capture), .SHIFT(shift), .UPDATE(update), .TDI(tdi), .TDO(tdo),
+        .DRCK(), .RESET(), .RUNTEST(), .TMS());
+
     soc #(.RAM_WORDS(16384), .RAM_FILE("firmware.hex"), .CLOCK_HZ(100_000_000)) u_soc (
-        .clk, .rst_n(reset_pipe[3]), .led, .in({1'b0, btn[2:0], sw}),
+        .clk, .reset_n(reset_pipe[3]), .led, .in({1'b0, btn[2:0], sw}),
         .pwm({led6_b, led6_g, led6_r, led5_b, led5_g, led5_r}),
-        .uart_tx(je_tx), .uart_rx(je_rx), .spi_sck(jc_sck), .spi_mosi(jc_mosi), .spi_cs_n(jc_cs), .spi_miso(jc_miso));
+        .uart_tx(je_tx), .uart_rx(je_rx), .spi_sck(jc_sck), .spi_mosi(jc_mosi), .spi_cs_n(jc_cs), .spi_miso(jc_miso),
+        .jtag_tck(tck), .jtag_sel(sel), .jtag_capture(capture), .jtag_shift(shift), .jtag_update(update), .jtag_tdi(tdi), .jtag_tdo(tdo));
 endmodule

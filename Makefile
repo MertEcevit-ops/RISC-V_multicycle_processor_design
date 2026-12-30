@@ -9,7 +9,7 @@ CORE := rtl/core/cpu_pkg.sv $(filter-out rtl/core/cpu_pkg.sv,$(wildcard rtl/core
 SOC  := $(CORE) $(wildcard rtl/soc/*.sv)
 SIM  := verilator --binary -O3 -CFLAGS -O2 --assert --timing -Wno-fatal -j 0
 
-.PHONY: test trace isa soc spi lint bitstream program clean
+.PHONY: test trace isa soc spi lint bitstream program console clean
 test: lint trace isa spi soc
 
 lint:
@@ -49,6 +49,10 @@ bitstream: $(B)/firmware.hex
 	cd $(B) && $(VIVADO) -mode batch -nojournal -log vivado.log -source ../fpga/build.tcl
 program:
 	openFPGALoader -b zybo_z7_20 $(B)/zybo_z7_20.bit
+
+# the console of the running program over the USB cable
+console:
+	tools/zsoc.py
 
 clean:
 	rm -rf $(B)

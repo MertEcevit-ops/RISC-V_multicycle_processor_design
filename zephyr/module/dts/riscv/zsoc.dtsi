@@ -14,9 +14,9 @@
 			device_type = "cpu";
 			reg = <0>;
 			clock-frequency = <100000000>;
-			/* the core has Zbb too, but with it the Zephyr SDK links libraries that use mul and div */
 			riscv,isa-base = "rv32i";
-			riscv,isa-extensions = "i", "zicsr", "zifencei";
+			riscv,isa-extensions = "i", "m", "a", "f", "d", "c", "zicsr", "zifencei",
+					       "zba", "zbb", "zbs";
 
 			hlic: interrupt-controller {
 				compatible = "riscv,cpu-intc";

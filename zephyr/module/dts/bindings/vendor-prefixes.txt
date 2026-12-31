@@ -1,1 +1,1 @@
-zsoc	RV32I SoC of this repository
+zsoc	RISC-V SoC of this repository

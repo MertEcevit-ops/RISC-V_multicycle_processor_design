@@ -1,3 +1,3 @@
-description: RV32I multicycle core (rtl/core)
+description: RISC-V multicycle core (rtl/core)
 compatible: "zsoc,rv32i"
 include: riscv-common.yaml

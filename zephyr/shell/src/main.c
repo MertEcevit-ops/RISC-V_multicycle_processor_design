@@ -1,4 +1,4 @@
-/* A shell on the own processor: "led" and "inputs" besides the commands of Zephyr. */
+/* A shell on the own processor: "led", "inputs" and "pi" besides the commands of Zephyr. */
 #include <stdlib.h>
 #include <string.h>
 #include <zephyr/drivers/gpio.h>
@@ -51,6 +51,30 @@ static int cmd_inputs(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+/* Gauss-Legendre in double precision: the number of correct digits doubles in every round */
+static int cmd_pi(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+	uint32_t start = k_cycle_get_32();
+	double a = 1.0, b, t = 0.25, p = 1.0;
+
+	__asm__("fsqrt.d %0, %1" : "=f"(b) : "f"(0.5));
+	for (int i = 0; i < 4; i++) {
+		double next = (a + b) / 2, product = a * b;
+
+		__asm__("fsqrt.d %0, %1" : "=f"(b) : "f"(product));
+		t -= p * (a - next) * (a - next);
+		a = next;
+		p *= 2;
+	}
+	double pi = (a + b) * (a + b) / (4 * t);
+
+	shell_print(sh, "%.15f, %u clocks", pi, k_cycle_get_32() - start);
+	return 0;
+}
+
+SHELL_CMD_REGISTER(pi, NULL, "calculates pi in double precision", cmd_pi);
 SHELL_CMD_ARG_REGISTER(led, NULL, "led <0..3|all> <on|off|toggle>", cmd_led, 3, 0);
 SHELL_CMD_REGISTER(inputs, NULL, "state of the switches and buttons", cmd_inputs);
 

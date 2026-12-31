@@ -1,4 +1,4 @@
-description: UART of the RV32I SoC (rtl/soc/uart.sv)
+description: UART of the RISC-V SoC (rtl/soc/uart.sv)
 compatible: "zsoc,uart"
 include: uart-controller.yaml
 properties:

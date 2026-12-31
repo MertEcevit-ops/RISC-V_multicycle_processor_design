@@ -30,7 +30,7 @@ module soc #(
 
     core u_core (.clk, .rst_n, .bus_valid(valid), .bus_addr(addr), .bus_wdata(wdata), .bus_wstrb(wstrb), .bus_rdata(rdata),
                  .irq_software, .irq_timer, .irq_external(irq_gpio || irq_uart),
-                 .retire(), .retire_rd_we(), .retire_pc(), .retire_instr(), .retire_rd());
+                 .retire(), .retire_rd_we(), .retire_frd_we(), .retire_frd(), .retire_pc(), .retire_instr(), .retire_rd());
     assign we = wstrb != 0;         // the registers of the peripherals take whole words only
 
     typedef enum logic [2:0] {NONE, RAM, TIMER, GPIO, UART, PWM, SPI} unit_t;

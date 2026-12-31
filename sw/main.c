@@ -70,12 +70,31 @@ static uint32_t crc32(uint32_t rounds)
 	return ~crc;
 }
 
+/* multiply, divide, atomic and double precision instructions, with results known beforehand */
+static int calculations(void)
+{
+	static volatile uint32_t cell = 5;
+	volatile uint32_t a = 1000003, b = 997;
+	volatile double two = 2.0;
+	volatile float third = 1.0f / 3.0f;
+	double root;
+	union { double d; uint64_t u; } r;
+	union { float f; uint32_t u; } s;
+	int ok = a * b == 997002991 && a / b == 1003 && a % b == 12;
+
+	ok &= __atomic_fetch_add(&cell, 7, __ATOMIC_SEQ_CST) == 5 && cell == 12;
+	__asm__("fsqrt.d %0, %1" : "=f"(root) : "f"(two));
+	r.d = root;
+	s.f = third * 3.0f - 1.0f / 1024;
+	return ok && r.u == 0x3FF6A09E667F3BCD && s.u == 0x3F7FC000;
+}
+
 int main(void)
 {
 	PWM_PERIOD = 2048;
 	SPI_CONFIG = 50; /* 1 MHz, mode 0 */
 
-	print("\r\nRISC-V SoC, RV32I + Zbb\r\n");
+	print("\r\nRISC-V SoC, RV32IMAFDCB\r\n");
 
 	MTIMECMP_HI = 0;
 	MTIMECMP_LO = MTIME_LO + TICK_CLOCKS;
@@ -88,6 +107,8 @@ int main(void)
 	uint32_t before = ticks, crc = crc32(256);
 	while (ticks < before + 3) { if (crc32(256) != crc) { crc = 0; } }
 	print(crc == 0x29058C73 ? "crc ok\r\n" : "crc WRONG\r\n");
+
+	print(calculations() ? "math ok\r\n" : "math WRONG\r\n");
 
 	SPI_SELECT = 1;
 	SPI_DATA = 0xA5;

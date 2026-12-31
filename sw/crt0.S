@@ -4,6 +4,9 @@ _start:
     la   sp, _stack_top
     la   t0, trap
     csrw mtvec, t0
+    li   t0, 0x2000              # floating point unit on
+    csrs mstatus, t0
+    csrw fcsr, zero
     la   t0, _bss_start
     la   t1, _bss_end
 1:  bgeu t0, t1, 2f

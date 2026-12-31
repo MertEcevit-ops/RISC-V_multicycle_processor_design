@@ -15,7 +15,7 @@ module tb_soc;
                                   .jtag_tck(tck), .jtag_sel(sel), .jtag_capture(capture), .jtag_shift(shift), .jtag_update(update),
                                   .jtag_tdi(tdi), .jtag_tdo(tdo));
 
-    string hex, expected, text = "";
+    string hex, expected, typed, text = "";
     logic [31:0] program_words [32768];
     initial begin
         if (!$value$plusargs("hex=%s", hex)) $fatal(1, "no +hex");
@@ -82,9 +82,9 @@ module tb_soc;
         check(seen(s), {"UART: ", s});
     endtask
 
-    // exceptions are never normal in these programs: show the first ones
+    // Zephyr switches the floating point unit on when its first instruction traps; other exceptions are never normal here
     int traps = 0;
-    always @(negedge clk) if (rst_n && dut.u_core.trap && !dut.u_core.cause[31]) begin
+    always @(negedge clk) if (rst_n && dut.u_core.trap && !dut.u_core.cause[31] && !(dut.u_core.c.fp && !dut.u_core.fp_on)) begin
         if (traps < 3) $display("exception %0d at %h, value %h", dut.u_core.cause, dut.u_core.pc, dut.u_core.value);
         traps++;
     end
@@ -98,6 +98,11 @@ module tb_soc;
             rst_n = 0; repeat (5) @(negedge clk);
             dut.u_ram.mem = program_words;
             rst_n = 1;
+            if ($value$plusargs("type=%s", typed)) begin       // answers a shell prompt first
+                for (int i = 0; i < 20_000 && !seen("$ "); i++) repeat (1000) @(posedge clk);
+                for (int i = 0; i < typed.len(); i++) send(typed[i]);
+                send(8'h0D);
+            end
             for (int i = 0; i < 130_000 && traps == 0 && !seen(expected); i++) repeat (1000) @(posedge clk);
             $display("%s\n%s", text, seen(expected) ? "PASS" : "FAIL");
             $finish;
@@ -105,8 +110,9 @@ module tb_soc;
         load(wrong);
         check(wrong == 0 && program_words[1024] == 0, "JTAG: program loaded and read back");
         text = "";                              // whatever ran before
-        wait_for("RV32I + Zbb", 1_000_000);
+        wait_for("RV32IMAFDCB", 1_000_000);
         wait_for("crc ok", 2_000_000);
+        wait_for("math ok", 200_000);
         wait_for("spi 3c", 500_000);
         check(spi_in == 8'hA5, "SPI: the slave got a5");
 

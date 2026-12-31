@@ -38,6 +38,9 @@ module alu
         for (int i = 0; i < 32; i++) ones += 6'(a[i]);
     end
 
+    logic [31:0] one;                                 // Zbs: the selected bit
+    assign one = 32'b1 << b[4:0];
+
     always_comb begin
         case (op)
             ALU_ADD:   y = a + b;
@@ -61,6 +64,14 @@ module alu
             ALU_SEXTH: y = {{16{a[15]}}, a[15:0]};
             ALU_ZEXTH: y = {16'b0, a[15:0]};
             ALU_ORCB:  y = {{8{|a[31:24]}}, {8{|a[23:16]}}, {8{|a[15:8]}}, {8{|a[7:0]}}};
+            ALU_B:     y = b;
+            ALU_SH1ADD: y = {a[30:0], 1'b0} + b;
+            ALU_SH2ADD: y = {a[29:0], 2'b0} + b;
+            ALU_SH3ADD: y = {a[28:0], 3'b0} + b;
+            ALU_BCLR:  y = a & ~one;
+            ALU_BSET:  y = a | one;
+            ALU_BINV:  y = a ^ one;
+            ALU_BEXT:  y = 32'(a[b[4:0]]);
             ALU_REV8:  y = {a[7:0], a[15:8], a[23:16], a[31:24]};
             default:   y = '0;
         endcase
